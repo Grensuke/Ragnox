@@ -1,0 +1,35 @@
+# Local planning and handoffs
+/RAGNOX.md
+/STATUS.md
+
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Dependencies and generated files
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+*.log
+
+# Local application data
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
