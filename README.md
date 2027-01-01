@@ -22,14 +22,16 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
+With Chrome installed, run `npm run test:browser` for the separate browser regression test. It builds the page, starts a temporary local preview and checks keyboard focus, conflicts, undo and history at 320 × 568. It runs axe after interaction. Set `BROWSER_CHANNEL` to `msedge` to use an installed Microsoft Edge instead.
+
 ## One project, two priorities
 
 > We have six hours before we demo our internship finder and no budget for new services. What should we improve first?
 
 1. Start with **Demo readiness**. The two-hour fallback leads. Open its sources to see two different caveats about the same action.
-2. Add the lower-ranked eligibility explanation and the fallback. Together they use five hours. Picks are saved automatically for that run.
+2. Add the lower-ranked eligibility explanation and the fallback. Together they use five hours. Picks are saved automatically for that run. **Reject all** clears the picks and **Undo rejection** restores them.
 3. Select **Student understanding** and press **Compare again**. The three-hour explanation now leads. At two hours, the one-hour student journey leads instead. At zero hours, nothing qualifies.
-4. Reject all actions or choose a different combination. Open **History** to inspect the original ranking and choices.
+4. Enter a time limit in whole hours starting at zero. Reject all actions or choose a different combination. Open **History** to inspect the original ranking and choices.
 
 ## How to challenge the result
 

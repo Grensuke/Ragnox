@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Brand, Horizon, Icon } from './components/Artwork'
 import { BriefForm } from './components/BriefForm'
 import { Comparison, Decision } from './components/Comparison'
@@ -12,8 +12,7 @@ export default function App() {
   const [history, setHistory] = useState(() => rerun([], initialBrief, example))
   const [active, setActive] = useState(1)
   const [modal, setModal] = useState<'history' | number | null>(null)
-  const [issue, setIssue] = useState('')
-  const results = useRef<HTMLDivElement>(null)
+  const [issue, setIssue] = useState<{ key: string, message: string }>()
   const run = history[active - 1]!
   const { brief, originals } = run.result
   const readOnly = active !== history.length
@@ -21,19 +20,27 @@ export default function App() {
     sum + (run.choice.keys.includes(a.key) ? a.hours : 0), 0)
 
   function open(id: number) {
-    if (modal === 'history') window.scrollTo(0, 0)
     setActive(id)
     setModal(null)
-    setIssue('')
-    requestAnimationFrame(() => results.current?.focus({ preventScroll: true }))
+    setIssue(undefined)
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('ranked-actions')
+      heading?.focus()
+      heading?.scrollIntoView({ block: 'nearest' })
+    })
   }
 
-  function choose(keys: DecisionInput) {
-    const error = typeof keys !== 'string' && selectionError(run.result, keys)
-    setIssue(error || '')
-    if (!error) setHistory(decide(history, active, keys))
+  function choose(input: DecisionInput) {
+    setIssue(undefined)
+    setHistory(decide(history, active, input))
   }
-  const props = { run, choose, readOnly }
+  function toggle(key: string) {
+    const { keys } = run.choice
+    const next = keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key]
+    const message = selectionError(run.result, next)
+    if (message) setIssue({ key, message })
+    else choose(next)
+  }
   return <>
     <header><div className="wrap row">
       <div className="identity"><Brand/><span>Decision arena</span></div>
@@ -61,11 +68,10 @@ export default function App() {
         decision?.focus()
         decision?.scrollIntoView()
       }}>Your decision · {used}h / {brief.hours}h <Icon name="down"/></button>
-      <div className="layout" ref={results} tabIndex={-1} role="group"
-        aria-label={'Run ' + active + ' results, ' + (run.result.ranked[0]?.title ?? 'no eligible actions')}>
-        <Comparison key={active} {...props}/>
+      <div className="layout">
+        <Comparison key={active} run={run} readOnly={readOnly} toggle={toggle} issue={issue}/>
         <aside>
-          <Decision {...props} total={used}/>
+          <Decision run={run} readOnly={readOnly} choose={choose} total={used}/>
           <section className="panel side sources">
             <h2><Icon name="layers" size={21}/>Original submissions</h2>
             <p>Three hand-written examples. No live AI.</p>
@@ -87,9 +93,6 @@ export default function App() {
       </div>
       <footer>Fictional example · Choices and history stay in this tab until reload.</footer>
     </main>
-    {issue && <div className="toast" role="alert">{issue}
-      <button className="square" aria-label="Dismiss" onClick={() => setIssue('')}><Icon name="close"/></button>
-    </div>}
     {modal !== null && <Dialog close={() => setModal(null)}
       title={modal === 'history' ? 'Run history' : originals[modal]!.source}>
       {modal === 'history' ? <HistoryList history={history} active={run} open={open}/>

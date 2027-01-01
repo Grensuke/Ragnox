@@ -1,27 +1,39 @@
-import type { DecisionInput, Run } from '../domain/history'
+import type { Run } from '../domain/history'
 import { priorities } from '../domain/schema'
 import { Icon } from './Artwork'
 
 type Props = {
   run: Run
-  choose: (keys: DecisionInput) => void
   readOnly: boolean
 }
 
-export function Comparison({ run, choose, readOnly }: Props) {
+function revealConflict(node: HTMLParagraphElement | null) {
+  node?.scrollIntoView({ block: 'nearest' })
+}
+
+export function Comparison({ run, toggle, readOnly, issue }: Props & {
+  toggle: (key: string) => void
+  issue: { key: string, message: string } | undefined
+}) {
   const { ranked, excluded, brief, criteria, reason, change } = run.result
   const { keys } = run.choice
-  const tied = ranked[1]?.rank === 1
+  const leaders = ranked.filter(a => a.rank === 1).map(a => a.title)
+  const tied = leaders.length > 1
+  const summary = tied ? leaders.length + ' joint leaders, ' + leaders.join(', ')
+    : leaders[0] ?? 'no eligible actions'
   return <section aria-label="Comparison">
     <div className="row sectionTitle">
-      <h2>Ranked actions</h2>
+      <h2 id="ranked-actions" tabIndex={-1}>Ranked actions
+        <span className="sr">, Run {run.id}, {summary}</span>
+      </h2>
       <span className="meta">Run {run.id} · {brief.hours}h · {priorities[brief.priority]}</span>
     </div>
     {ranked.length === 0 && <div className="panel card"><h3>{reason}</h3><p>{change}</p></div>}
     {ranked.map(action => {
       const lead = action.rank === 1
       const picked = keys.includes(action.key)
-      const next = picked ? keys.filter(key => key !== action.key) : [...keys, action.key]
+      const label = picked ? 'Remove' : 'Add'
+      const conflict = issue?.key === action.key
       return <article className={'card panel' + (lead ? ' lead' : '')} key={action.key}>
         <div className="row">
           <div className="tags">
@@ -30,12 +42,16 @@ export function Comparison({ run, choose, readOnly }: Props) {
             <span className="estimate"><Icon name="time" size={15}/>{action.hours}h</span>
             <span className="cost">Free</span>
           </div>
-          {(!readOnly || picked) && <button className="pick" aria-pressed={picked}
-            aria-label={(picked ? 'Remove ' : 'Add ') + action.title}
-            disabled={readOnly} onClick={() => choose(next)}>
-            <Icon name={picked ? 'check' : 'plus'}/>{picked ? 'Added' : 'Add'}
+          {readOnly && picked && <span className="saved"><Icon name="check"/>Added</span>}
+          {!readOnly && <button className={picked ? 'pick selected' : 'pick'}
+            aria-label={label + ' ' + action.title}
+            aria-describedby={conflict ? 'selection-conflict' : undefined}
+            onClick={() => toggle(action.key)}>
+            <Icon name={picked ? 'minus' : 'plus'}/>{label}
           </button>}
         </div>
+        {conflict && <p id="selection-conflict" className="warning" role="alert"
+          ref={revealConflict}>{issue.message}</p>}
         <h3>{action.title}</h3>
         <p>{action.benefit}</p>
         <div className="ratings">
@@ -72,7 +88,9 @@ export function Comparison({ run, choose, readOnly }: Props) {
   </section>
 }
 
-export function Decision({ run, choose, readOnly, total }: Props & { total: number }) {
+export function Decision({ run, choose, readOnly, total }: Props & {
+  total: number, choose: (command: 'reject' | 'undo') => void
+}) {
   const { ranked, brief } = run.result
   const selected = ranked.filter(a => run.choice.keys.includes(a.key))
   const rejected = run.choice.kind === 'rejected'
