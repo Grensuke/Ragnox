@@ -3,7 +3,7 @@ import { Brand, Horizon, Icon } from './components/Artwork'
 import { BriefForm } from './components/BriefForm'
 import { Comparison, Decision } from './components/Comparison'
 import { Dialog, HistoryList, Original } from './components/Details'
-import { decide, rerun } from './domain/history'
+import { decide, rerun, type DecisionInput } from './domain/history'
 import { selectionError } from './domain/selection'
 import { example, initialBrief } from './fixtures/internshipFinder'
 import './styles.css'
@@ -28,8 +28,8 @@ export default function App() {
     requestAnimationFrame(() => results.current?.focus({ preventScroll: true }))
   }
 
-  function choose(keys: string[] | 'reject') {
-    const error = keys !== 'reject' && selectionError(run.result, keys)
+  function choose(keys: DecisionInput) {
+    const error = typeof keys !== 'string' && selectionError(run.result, keys)
     setIssue(error || '')
     if (!error) setHistory(decide(history, active, keys))
   }

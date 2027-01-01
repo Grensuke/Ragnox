@@ -6,6 +6,30 @@ import { selectionError } from './selection'
 const first = rerun([], initialBrief, example)
 const result = first[0]!.result
 
+it('undo restores the exact selection from before rejection, including an open choice', () => {
+  const picked = decide(first, 1, ['eligibility', 'fallback'])
+  const rejected = decide(picked, 1, 'reject')
+  expect(rejected[0]?.choice.keys).toEqual([])
+  const restored = decide(rejected, 1, 'undo')
+  expect(restored[0]?.choice).toEqual(picked[0]?.choice)
+  expect(restored[0]?.result).toBe(result)
+  expect(rejected[0]?.choice.kind).toBe('rejected')
+  expect(decide(decide(first, 1, 'reject'), 1, 'undo')).toEqual(first)
+})
+
+it('new picks replace the undo target and rerunning an older brief preserves every decision', () => {
+  const rejected = decide(decide(first, 1, ['fallback']), 1, 'reject')
+  const changed = decide(rejected, 1, ['journey'])
+  const restored = decide(decide(changed, 1, 'reject'), 1, 'undo')
+  const second = decide(rerun(restored, { ...initialBrief, hours: 1 }, example), 2, 'reject')
+  const third = rerun(second, second[0]!.result.brief, example)
+  expect(third[0]?.choice.keys).toEqual(['journey'])
+  expect(third[1]?.choice.kind).toBe('rejected')
+  expect(third[2]?.choice.kind).toBe('open')
+  expect(third[2]?.result).toEqual(result)
+  expect(third[2]?.result).not.toBe(result)
+})
+
 it('allows a lower-ranked pick, all three actions at exactly 6h and explicit rejection', () => {
   const picked = decide(first, 1, ['journey'])
   expect(picked[0]?.choice).toEqual({ kind: 'picked', keys: ['journey'] })

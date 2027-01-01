@@ -1,10 +1,10 @@
-import type { Run } from '../domain/history'
+import type { DecisionInput, Run } from '../domain/history'
 import { priorities } from '../domain/schema'
 import { Icon } from './Artwork'
 
 type Props = {
   run: Run
-  choose: (keys: string[] | 'reject') => void
+  choose: (keys: DecisionInput) => void
   readOnly: boolean
 }
 
@@ -90,7 +90,7 @@ export function Decision({ run, choose, readOnly, total }: Props & { total: numb
         : ranked.length ? 'Add any actions that fit your time limit.' : 'No eligible actions in this run.'}</p>}
       {selected.length > 0 && <p>Saved for run {run.id} until reload.</p>}
     </div>
-    {!readOnly && <button className="reject" onClick={() => choose(rejected ? [] : 'reject')}>
+    {!readOnly && <button className="reject" onClick={() => choose(rejected ? 'undo' : 'reject')}>
       <Icon name={rejected ? 'rerun' : 'blocked'} size={16}/>{rejected ? 'Undo rejection' : 'Reject all'}
     </button>}
   </section>

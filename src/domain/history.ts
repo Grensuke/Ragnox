@@ -1,7 +1,9 @@
 import { compare, type Result } from './compare'
 import { selectionError } from './selection'
 
-type Choice = { kind: 'open' | 'rejected' | 'picked', keys: readonly string[] }
+type Selection = { kind: 'open' | 'picked', keys: readonly string[] }
+type Choice = Selection | { kind: 'rejected', keys: readonly string[], previous: Selection }
+export type DecisionInput = readonly string[] | 'reject' | 'undo'
 export type Run = { readonly id: number, readonly result: Result, readonly choice: Choice }
 export type History = readonly Run[]
 
@@ -20,14 +22,20 @@ export function rerun(history: History, input: unknown, data: unknown): History 
   return freeze([...history, run])
 }
 
-export function decide(history: History, id: number, input: readonly string[] | 'reject'): History {
+export function decide(history: History, id: number, input: DecisionInput): History {
   const run = history.find(item => item.id === id)
   if (!run) throw new Error('Unknown comparison.')
-  const keys = input === 'reject' ? [] : [...input]
-  const issue = selectionError(run.result, keys)
-  if (issue) throw new Error(issue)
-  const choice: Choice = {
-    kind: input === 'reject' ? 'rejected' : keys.length ? 'picked' : 'open', keys,
+  let choice: Choice
+  if (input === 'reject') {
+    if (run.choice.kind === 'rejected') return history
+    choice = { kind: 'rejected', keys: [], previous: run.choice }
+  } else if (input === 'undo') {
+    if (run.choice.kind !== 'rejected') return history
+    choice = run.choice.previous
+  } else {
+    const issue = selectionError(run.result, input)
+    if (issue) throw new Error(issue)
+    choice = { kind: input.length ? 'picked' : 'open', keys: [...input] }
   }
   return freeze(history.map(item => item === run ? { ...item, choice } : item))
 }
