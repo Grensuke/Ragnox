@@ -56,11 +56,20 @@ export function compare(input: unknown, data: unknown) {
   const leaders = ranked.filter(a => a.rank === 1)
   const changesLead = switched.length !== leaders.length
     || switched.some(a => !leaders.some(b => b.key === a.key))
-  const extra = excluded.filter(a => !a.cost).sort((a, b) => a.hours - b.hours)[0]
+  const titles = (items: Action[]) => items.map(a => '“' + a.title + '”').join(' and ')
   let change = 'Switching priorities keeps the same lead. A revised estimate could change the order.'
-  if (changesLead) change = 'Prioritize ' + priorities[alternative].toLowerCase() + ' to put '
-    + switched.map(a => '“' + a.title + '”').join(' and ') + ' first.'
-  else if (extra) change = 'Allow ' + extra.hours + 'h to include “' + extra.title + '”.'
+  if (changesLead) {
+    change = 'Prioritize ' + priorities[alternative].toLowerCase() + ' to put ' + titles(switched) + ' first.'
+  } else {
+    // A newly affordable action may still rank below the current leader.
+    const challengers = excluded.filter(a => a.cost <= brief.budget
+      && (!first || difference(a, first, brief.priority).delta < 0))
+    if (challengers.length) {
+      const hours = Math.min(...challengers.map(a => a.hours))
+      const next = order(challengers.filter(a => a.hours === hours), brief.priority)
+      change = 'Allow ' + hours + 'h to put ' + titles(next.filter(a => a.rank === 1)) + ' first.'
+    }
+  }
 
   const criteria = [priorities[brief.priority], priorities[alternative], 'Lower effort']
   return { brief, sample, originals, criteria, ranked, excluded, reason, change }

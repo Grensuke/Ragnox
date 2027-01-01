@@ -5,6 +5,22 @@ import type { Fixture } from './schema'
 
 const run = (hours = 6, fixture: Fixture = example) => compare({ ...initialBrief, hours }, fixture)
 
+it('reports the first time increase that changes the lead, not just the eligible set', () => {
+  const students = compare({ ...initialBrief, hours: 1, priority: 'understanding' }, example)
+  expect(students.change).toContain('3h')
+  expect(students.change).toContain('Explain eligibility decisions')
+  expect(run(1).change).toContain('2h')
+  expect(run(1).change).toContain('Rehearse a fallback')
+})
+
+it('keeps a fabricated citation unsupported even when every source repeats it', () => {
+  const repeated = example.submissions.flatMap(s => s.claims).find(c => c.kind === 'Code claim')!
+  const submissions = example.submissions.map(s => ({ ...s, claims: [repeated] }))
+  const { originals } = run(6, { ...example, submissions })
+  expect(originals.flatMap(s => s.checks.map(c => c.status)))
+    .toEqual(['Unsupported', 'Unsupported', 'Unsupported'])
+})
+
 it('orders by benefit after hard limits and explains the alternative', () => {
   const demo = run()
   expect(demo.ranked.map(a => a.key)).toEqual(['fallback', 'eligibility', 'journey'])
